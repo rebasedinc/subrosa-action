@@ -1,0 +1,17 @@
+name: Verify the Marketplace installation
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create a Cargo project
+        run: cargo init --quiet --vcs none --lib --name consumer .
+      - uses: rebasedinc/subrosa-action@v0.1.0
+      - name: Verify the installed release
+        run: test "$(sr --version)" = 'subrosa 0.1.0 (c2aeb142d5381054eb7516235b3125552165c550)'
