@@ -1,6 +1,6 @@
 # Subrosa Action
 
-Check and test a Rust project with Subrosa. The action installs the signed `sr` release and caches build results between jobs.
+Check and test a Rust project with Subrosa. The action installs the signed `sr` release and caches build results between jobs. [Subrosa](https://github.com/rebasedinc/subrosa) · [GitHub Marketplace](https://github.com/marketplace/actions/subrosa-action)
 
 ```yaml
 name: Rust CI
