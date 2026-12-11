@@ -24,8 +24,13 @@ The default command is `sr ci`. The action checks the signature, version, and so
 | `run` | `ci` | Pass arguments to `sr`, such as `ci --locked`. Separate arguments with spaces. |
 | `version` | `0.1.0` | Select a signed CLI release. |
 | `remote` | Environment variable `SUBROSA_REMOTE` | Configure the endpoint and public verifier for a shared build store. |
+| `handoff` | `libraries` | Match one protected build to its signing job. Give each producer a distinct label. |
 | `submit-dependencies` | `false` | Submit a dependency snapshot on default-branch pushes. This needs `contents: write`. |
 
 To use a repository variable for the team store, set `remote: ${{ vars.SUBROSA_REMOTE }}` in the calling workflow.
+
+Use the same action revision, CLI version, and `handoff` value for `build --release` and `store publish`.
+For a matrix, use a label such as `${{ matrix.os }}` in both jobs. Give only the signing job the signing key.
+The default CLI release shares libraries on macOS Arm64. Linux and Windows need a CLI release that supports their native libraries.
 
 For scheduled dependency updates, call `.github/workflows/dependency-updates.yml` from this repository. Pin the action or reusable workflow to its full commit when your organization requires immutable references. [Subrosa CI guide](https://subrosa.sh/docs/guides/ci)

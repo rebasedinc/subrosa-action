@@ -30,6 +30,10 @@ install)
     printf '%s\n' "$bin" >> "$GITHUB_PATH"
     printf 'SUBROSA_STORE=%s\n' "$RUNNER_TEMP/subrosa-store" >> "$GITHUB_ENV"
     printf 'run=%s\n' "$(printf '%s' "$RUN" | cksum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+    # The 0.1.0 CLI shares libraries only on macOS. Keep the ordinary cache on its other hosts.
+    if [ -n "${TEAM_REMOTE:-}" ] && { [ "$RUNNER_OS" = macOS ] || [ "$VERSION" != 0.1.0 ]; }; then
+        printf 'team=true\n' >> "$GITHUB_OUTPUT"
+    fi
     printf 'Installed sr %s from %s, SHA-256 %s\n' "$VERSION" "${verified#*  }" "${verified%%  *}"
     ;;
 run)

@@ -13,6 +13,9 @@ inputs:
   remote:
     description: The record endpoint and public verifier for shared libraries. Defaults to the SUBROSA_REMOTE environment variable.
     default: ''
+  handoff:
+    description: The artifact label shared by one protected build and its signing job. Use a distinct label for each producer.
+    default: libraries
   submit-dependencies:
     description: "When true, a push to the default branch submits the dependencies of the locks to GitHub. The job needs `contents: write`."
     default: 'false'
@@ -38,11 +41,12 @@ runs:
       shell: bash
       env:
         VERSION: ${{ inputs.version }}
+        TEAM_REMOTE: ${{ inputs.remote || env.SUBROSA_REMOTE }}
         RUN: ${{ inputs.run || 'ci' }}
       run: sh "$GITHUB_ACTION_PATH/installer/action.sh" install
 
     - name: Restore the store
-      if: ${{ (!inputs.update-mode || inputs.update-mode == 'prepare') && (runner.os != 'macOS' || (!inputs.remote && !env.SUBROSA_REMOTE)) && inputs.run != 'store publish' }}
+      if: ${{ (!inputs.update-mode || inputs.update-mode == 'prepare') && steps.install.outputs.team != 'true' && inputs.run != 'store publish' }}
       uses: "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9" # v6.1.0
       with:
         path: ${{ runner.temp }}/subrosa-store
@@ -56,7 +60,8 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-      run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "sr-team-$GITHUB_RUN_ATTEMPT" --dir "$RUNNER_TEMP/subrosa-team"
+        HANDOFF: sr-team-${{ github.run_attempt }}-${{ inputs.handoff }}
+      run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "$HANDOFF" --dir "$RUNNER_TEMP/subrosa-team"
 
     - name: Update dependencies
       id: updates
@@ -79,11 +84,11 @@ runs:
 
     - name: Keep the protected build for its signing job
       if: >-
-        (inputs.remote || env.SUBROSA_REMOTE) && inputs.run != 'store publish' && runner.os == 'macOS' &&
+        !inputs.update-mode && steps.install.outputs.team == 'true' && inputs.run != 'store publish' &&
         github.event_name == 'push' && github.ref_protected && startsWith(github.ref, 'refs/heads/')
       uses: "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9" # v7.0.2
       with:
-        name: sr-team-${{ github.run_attempt }}
+        name: sr-team-${{ github.run_attempt }}-${{ inputs.handoff }}
         path: ${{ runner.temp }}/subrosa-team
         compression-level: 0
         retention-days: 1
@@ -106,7 +111,7 @@ runs:
     - name: Collect the store
       id: gc
       if: >-
-        !cancelled() && (runner.os != 'macOS' || (!inputs.remote && !env.SUBROSA_REMOTE)) && inputs.run != 'store publish' &&
+        !cancelled() && steps.install.outputs.team != 'true' && inputs.run != 'store publish' &&
         steps.install.outcome == 'success' && github.event_name == 'push' &&
         github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
       shell: bash
