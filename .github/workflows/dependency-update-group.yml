@@ -22,6 +22,7 @@ jobs:
         uses: $/
         with:
           update-mode: prepare
+          remote: ${{ vars.SUBROSA_REMOTE }}
           update-input: ${{ inputs.proposal }}
       - id: patch
         if: steps.update.outputs.changed == 'true'
